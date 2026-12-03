@@ -7,6 +7,7 @@ import {
   MAX_SLICE_LENGTH_FOR_DETAILED_VIEW
 } from './constants';
 import { toZeroBased } from '../helpers/toZeroBased';
+import { getGeneStableId } from '../helpers/getGeneStableId';
 
 import { renderTranscriptionStartSites } from './transcriptionStartSites';
 
@@ -136,7 +137,8 @@ const renderGeneTrack = ({
     : track.toSorted((a, b) => b.data.start - a.data.start);
 
   const geneElements = genesInLabelPriorityOrder.map((gene) => {
-    const isFocusGene = gene.data.stable_id === focusGeneId;
+    const isFocusGene =
+      gene.data.id === focusGeneId || getGeneStableId(gene.data) === focusGeneId;
     
     if (shouldDisplayLowResGenes) {
       return renderGeneLowRes({
@@ -246,7 +248,7 @@ const renderGene = ({
   return svg`
     <g
       data-name="gene"
-      data-stable-id=${gene.data.stable_id}
+      data-stable-id=${getGeneStableId(gene.data)}
     >
       ${ shouldDrawGeneExtentLeft && renderGeneExtent({
         from: gene.data.start,
@@ -484,7 +486,7 @@ const renderGeneLabel = ({
 
   const labelX = scale(Math.max(gene.data.start, genomicViewportStart));
 
-  const labelText = gene.data.symbol ?? gene.data.stable_id;
+  const labelText = gene.data.symbol ?? getGeneStableId(gene.data);
   const labelWidth = Math.ceil(geneLabelsStore.textMeasuringCanvas.getContext('2d')!.measureText(labelText).width);
 
   if (prevLabel && labelX + labelWidth >= prevLabel.start) {
@@ -564,8 +566,8 @@ const prepareGeneInfo = ({
 
   return {
     symbol: geneData.symbol,
-    stableId: geneData.stable_id,
-    unversionedStableId: geneData.unversioned_stable_id,
+    id: geneData.id,
+    version: geneData.version,
     biotype: geneData.biotype,
     regionName,
     start: geneData.start,

@@ -3,6 +3,8 @@ import { customElement, property } from 'lit/decorators.js';
 
 import '@ensembl/ensembl-elements-common/components/popup/popup.js';
 
+import { getGeneStableId } from '../helpers/getGeneStableId';
+
 import type { FeatureClickPayload, GeneClickPayload } from '../types/featureClickEvent';
 import type { RegionOverview } from './index';
 
@@ -135,18 +137,13 @@ export class RegionOverviewPopupContent extends LitElement {
   }
 
   #prepareGeneContent = (gene: GeneClickPayload['data']) => {
-    const geneSymbolAndId = gene.symbol ? html`
-      <span>${gene.symbol}</span>
-      <span>${gene.stableId}</span>
-    ` :
-    html`
-      <span>${gene.stableId}</span>
-    `;
-
     return html`
       <div class="row">
         <span class="light">Gene </span>
-        <span>${geneSymbolAndId}</span>
+        <span>
+          ${gene.symbol ? html`<span>${gene.symbol}</span>` : ''}
+          <span>${getGeneStableId(gene)}</span>
+        </span>
       </div>
       <div class="row">
         <span class="light">Biotype </span>
