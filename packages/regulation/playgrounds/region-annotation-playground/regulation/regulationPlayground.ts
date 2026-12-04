@@ -10,13 +10,14 @@ import './zoomButtons';
 
 import { pickData } from './services/filterData';
 import { downloadSvgString, downloadPng } from '../../../region-annotation//utils/export';
+import { getGeneStableId } from '../../../helpers/getGeneStableId';
 
 import type { OverviewRegion, RegionOverview } from '@ensembl/ensembl-regulation/region-overview';
 import type { FeatureClickPayload, GeneClickPayload, RegulatoryFeatureClickPayload } from '../../../types/featureClickEvent';
 
 import '@ensembl/ensembl-elements-common/styles/fonts.css';
 
-const CHROMOSOME_DATA_URL = 'https://regulation.ensembl.org/api/annotation/v0.15/release/2025-12/assembly/GCA_000001405.29?location=1:1-248956422';
+const CHROMOSOME_DATA_URL = 'https://regulation.ensembl.org/api/annotation/v0.16/release/2026-08/assembly/GCA_000001405.29?location=1:1-248956422';
 
 // length of chromosome 1
 const CHROMOSOME_LENGTH = 248956422;
@@ -279,18 +280,13 @@ export class RegionOverviewPopupContent extends LitElement {
   }
 
   #prepareGeneContent = (gene: GeneClickPayload['data']) => {
-    const geneSymbolAndId = gene.symbol ? html`
-      <span>${gene.symbol}</span>
-      <span>${gene.stableId}</span>
-    ` :
-    html`
-      <span>${gene.stableId}</span>
-    `;
-
     return html`
       <div class="row">
         <span class="light">Gene </span>
-        <span>${geneSymbolAndId}</span>
+        <span>
+          ${gene.symbol ? html`<span>${gene.symbol}</span>` : ''}
+          <span>${getGeneStableId(gene)}</span>
+        </span>
       </div>
       <div class="row">
         <span class="light">Biotype </span>

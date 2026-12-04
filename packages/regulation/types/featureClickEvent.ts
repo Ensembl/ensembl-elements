@@ -5,9 +5,9 @@ export type GeneClickPayload = {
   y: number;
   featureType: 'gene';
   data: {
-    stableId: GeneInRegionOverview['stable_id'];
-    unversionedStableId: GeneInRegionOverview['unversioned_stable_id'];
-    symbol: GeneInRegionOverview['symbol'];    
+    id: GeneInRegionOverview['id'];
+    version?: GeneInRegionOverview['version'];
+    symbol: GeneInRegionOverview['symbol'];
     biotype: GeneInRegionOverview['biotype'];
     regionName: string;
     start: GeneInRegionOverview['start'];

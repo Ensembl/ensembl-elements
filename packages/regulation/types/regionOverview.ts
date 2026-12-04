@@ -9,8 +9,8 @@ type Region = {
 
 export type GeneInRegionOverview = {
   symbol?: string;
-  stable_id: string;
-  unversioned_stable_id: string;
+  id: string; // unversioned stable ID
+  version?: string;
   name?: {
     value: string;
     source?: string;
