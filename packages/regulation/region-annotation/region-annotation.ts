@@ -1,4 +1,4 @@
-import { html, css, LitElement, nothing, type PropertyValues } from 'lit';
+import { html, css, LitElement, nothing, render as litRender, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { scaleLinear, type ScaleLinear } from 'd3';
 import { yieldToMain } from '@ensembl/ensembl-elements-helpers';
@@ -7,6 +7,7 @@ import { prepareFeatureTracks, type FeatureTracks } from './prepareFeatureTracks
 import { getImageHeightAndTopOffsets } from './getImageHeight';
 import { renderGeneTracks } from './geneTracks';
 import { renderRegulatoryFeatureTracks } from './regulatoryFeatureTracks';
+import { renderFeatureLinks } from './featureLinks';
 import { renderRuler } from './ruler';
 import { areaSelection } from './selection/area-selection-directive';
 import { unselectedBackgroundFilter } from './selection/unselected-background-directive';
@@ -19,6 +20,7 @@ import AreaSelectionController from './selection/area-selection-controller';
 
 import type { GeneInRegionOverview, RegulatoryFeature, RegulatoryFeatureMetadata } from '../types/regionOverview';
 import type { InputData } from '../types/inputData';
+import type { FeatureHoverPayload, FeatureLink } from '../types/featureLinks';
 
 export type RegionOverviewData = {
   genes: GeneInRegionOverview[];
@@ -105,11 +107,28 @@ export class RegionOverview extends LitElement {
 
   areaSelection: AreaSelectionController;
 
+  #viewportController: ViewportController;
+
   #calculatedTrackPositions: CalculatedTrackPositions | null = null;
+
+  #lastHeightsAndOffsets: ReturnType<typeof getImageHeightAndTopOffsets> | null = null;
+
+  #featureLinks: FeatureLink[] = [];
+
+  #hoveredFeatureKey: string | null = null;
+
+  get featureLinks(): FeatureLink[] {
+    return this.#featureLinks;
+  }
+
+  set featureLinks(links: FeatureLink[] | null | undefined) {
+    this.#featureLinks = links ?? [];
+    this.#renderFeatureLinksLayer();
+  }
 
   constructor() {
     super();
-    new ViewportController(this);
+    this.#viewportController = new ViewportController(this);
     this.areaSelection = new AreaSelectionController(this);
   }
 
@@ -191,10 +210,101 @@ export class RegionOverview extends LitElement {
     this.areaSelection.subscribe((payload) => {
       if (payload && !this.isSelectingArea) {
         this.isSelectingArea = true;
+        this.#clearHover();
       } else if (!payload) {
         this.isSelectingArea = false;
       }
     });
+  }
+
+  #clearHover = () => {
+    if (this.#hoveredFeatureKey === null) {
+      return;
+    }
+    this.#hoveredFeatureKey = null;
+    this.dispatchEvent(new CustomEvent<FeatureHoverPayload | null>('ens-reg-feature-hover', {
+      detail: null,
+      bubbles: true,
+      composed: true
+    }));
+  }
+
+  handlePointerOver = (e: PointerEvent) => {
+    if (this.isSelectingArea || this.#viewportController.isDragging) {
+      this.#clearHover();
+      return;
+    }
+
+    const target = e.target as HTMLElement | null;
+    if (target?.dataset.feature && target.dataset.featureType) {
+      const feature = {
+        featureType: target.dataset.featureType,
+        data: JSON.parse(target.dataset.feature)
+      } as FeatureHoverPayload;
+      const id = feature.featureType === 'gene' ? feature.data.stableId : feature.data.id;
+      const key = `${feature.featureType}:${id}`;
+
+      if (key === this.#hoveredFeatureKey) {
+        return;
+      }
+
+      this.#hoveredFeatureKey = key;
+      this.dispatchEvent(new CustomEvent<FeatureHoverPayload | null>('ens-reg-feature-hover', {
+        detail: feature,
+        bubbles: true,
+        composed: true
+      }));
+      return;
+    }
+
+    this.#clearHover();
+  }
+
+  handlePointerLeave = () => {
+    this.#clearHover();
+  }
+
+  updated() {
+    this.#renderFeatureLinksLayer();
+  }
+
+  #renderFeatureLinksLayer() {
+    const layer = this.shadowRoot?.querySelector<SVGGElement>('g[data-layer="feature-links"]');
+    if (!layer) {
+      return;
+    }
+
+    if (
+      !this.imageWidth ||
+      !this.bedScale ||
+      !this.featureTracks ||
+      !this.#lastHeightsAndOffsets
+    ) {
+      litRender(nothing, layer);
+      return;
+    }
+
+    const {
+      forwardStrandGeneTrackOffsets,
+      reverseStrandGeneTrackOffsets,
+      strandDividerTopOffset,
+      regulatoryFeatureTracksTopOffset
+    } = this.#lastHeightsAndOffsets;
+
+    litRender(
+      renderFeatureLinks({
+        links: this.#featureLinks,
+        tracks: this.featureTracks,
+        scale: this.bedScale,
+        width: this.imageWidth,
+        forwardStrandTopOffsets: forwardStrandGeneTrackOffsets,
+        reverseStrandTopOffsets: reverseStrandGeneTrackOffsets,
+        strandDividerTopOffset,
+        regulatoryFeatureTracksTopOffset,
+        colors: this.#getColors()
+      }),
+      layer
+    );
   }
 
   handleClick = (e: MouseEvent) => {
@@ -278,6 +388,7 @@ export class RegionOverview extends LitElement {
     }
 
     const calculatedHeightsAndOffsets = getImageHeightAndTopOffsets(this.featureTracks);
+    this.#lastHeightsAndOffsets = calculatedHeightsAndOffsets;
     const {
       imageHeight,
       forwardStrandGeneTrackOffsets,
@@ -294,6 +405,8 @@ export class RegionOverview extends LitElement {
         viewBox="0 0 ${this.imageWidth} ${imageHeight}"
         style="width: 100%; height: ${imageHeight}px;"
         @click=${this.handleClick}
+        @pointerover=${this.handlePointerOver}
+        @pointerleave=${this.handlePointerLeave}
       >
         <defs>
           <clipPath id="clip-viewport-size">
@@ -328,6 +441,7 @@ export class RegionOverview extends LitElement {
               colors,
               rootElement: this
             })}
+            <g data-layer="feature-links" style="pointer-events: none;"></g>
             ${areaSelection()}
           </g>
         </g>
