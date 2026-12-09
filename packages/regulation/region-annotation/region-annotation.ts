@@ -279,6 +279,8 @@ export class RegionOverview extends LitElement {
     }
 
     if (
+      !this.showGenes ||
+      !this.showRegulatoryFeatures ||
       !this.imageWidth ||
       !this.bedScale ||
       !this.featureTracks ||
