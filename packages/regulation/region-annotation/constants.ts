@@ -24,7 +24,8 @@ export const COLORS = {
   rulerLabel: '#1b2c39', // Ensembl black colour
   transcriptionStartSite: '#1b2c39', // Ensembl black colour
   regulatoryFeatureUnfocused: '#e5eaf0', // Light grey; same colour that is used during location selection
-  geneLabel: '#6f8190' // Ensembl dark grey
+  geneLabel: '#6f8190', // Ensembl dark grey
+  featureLink: '#7c3aed' // High-contrast purple for enhancer-gene hover arcs
 } as const;
 
 export type Colors = Record<keyof typeof COLORS, string>;

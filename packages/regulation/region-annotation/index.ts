@@ -12,3 +12,9 @@ export type {
 export type {
   Colors
 } from './constants';
+export type {
+  FeatureLink,
+  FeatureHoverPayload,
+  GeneHoverPayload,
+  RegulatoryFeatureHoverPayload
+} from '../types/featureLinks';
