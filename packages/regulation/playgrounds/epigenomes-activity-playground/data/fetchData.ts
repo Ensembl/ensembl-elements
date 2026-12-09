@@ -6,7 +6,7 @@ const assemblyId = 'GCA_000001405.29';
 
 const regionName = '8';
 
-const url = `https://regulation.ensembl.org/api/epigenomes/v0.11/release/${release}/region_activity/assembly/${assemblyId}`;
+const url = `https://regulation.ensembl.org/api/epigenomes/v0.12/release/${release}/region_activity/assembly/${assemblyId}`;
 
 export const fetchEpigenomeActivityData = ({start, end}: { start: number, end: number }) => {
   const body = {
