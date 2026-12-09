@@ -13,10 +13,11 @@ import { downloadSvgString, downloadPng } from '../../../region-annotation//util
 
 import type { OverviewRegion, RegionOverview } from '@ensembl/ensembl-regulation/region-overview';
 import type { FeatureClickPayload, GeneClickPayload, RegulatoryFeatureClickPayload } from '../../../types/featureClickEvent';
+import type { FeatureHoverPayload, FeatureLink } from '../../../types/featureLinks';
 
 import '@ensembl/ensembl-elements-common/styles/fonts.css';
 
-const CHROMOSOME_DATA_URL = 'https://regulation.ensembl.org/api/annotation/v0.15/release/2025-12/assembly/GCA_000001405.29?location=1:1-248956422';
+const CHROMOSOME_DATA_URL = 'https://regulation.ensembl.org/api/annotation/v0.16/release/2026-08/assembly/GCA_000001405.29?location=1:1-248956422';
 
 // length of chromosome 1
 const CHROMOSOME_LENGTH = 248956422;
@@ -24,8 +25,21 @@ const CHROMOSOME_LENGTH = 248956422;
 // A five-megabase viewport into chromosome 1
 // const INITIAL_START = 60_000_000;
 // const INITIAL_END = 65_000_000;
-const INITIAL_START = 1_280_215;
-const INITIAL_END = 1_282_263;
+const INITIAL_START = 1_272_000;
+const INITIAL_END = 1_287_500;
+
+// The 2026-08 v0.15 and v0.16 responses share these unversioned gene IDs, TSSs, and enhancer IDs.
+// The links and scores are synthetic. ENSR1_B8WN starts outside the initial viewport.
+const DEMO_LINKS: FeatureLink[] = [
+  { geneId: 'ENSG00000162572', genePosition: 1_280_436, regulatoryFeatureId: 'ENSR1_9HQ3', regulatoryPosition: 1_282_338, score: 0.85 },
+  { geneId: 'ENSG00000162572', genePosition: 1_280_436, regulatoryFeatureId: 'ENSR1_9HQ9', regulatoryPosition: 1_283_127, score: 0.45 },
+  { geneId: 'ENSG00000162572', genePosition: 1_280_436, regulatoryFeatureId: 'ENSR1_B8TZ', regulatoryPosition: 1_285_441, score: 0.25 },
+  { geneId: 'ENSG00000162572', genePosition: 1_280_588, regulatoryFeatureId: 'ENSR1_9HN7', regulatoryPosition: 1_276_020, score: 0.65 },
+  { geneId: 'ENSG00000162572', genePosition: 1_281_224, regulatoryFeatureId: 'ENSR1_B8W6', regulatoryPosition: 1_286_762, score: 0.55 },
+  { geneId: 'ENSG00000162572', genePosition: 1_282_109, regulatoryFeatureId: 'ENSR1_B8WN', regulatoryPosition: 1_290_356, score: 0.35 },
+  { geneId: 'ENSG00000160087', genePosition: 1_273_820, regulatoryFeatureId: 'ENSR1_C5F4', regulatoryPosition: 1_272_893, score: 0.75 },
+  { geneId: 'ENSG00000160087', genePosition: 1_274_477, regulatoryFeatureId: 'ENSR1_9HN7', regulatoryPosition: 1_276_020, score: 0.40 }
+];
 
 // A location on chromosome 1 that has two features (promoter and enhancer) next to one another
 // Useful to make sure:
@@ -83,6 +97,9 @@ export class RegulationPlayground extends LitElement {
   clickedFeatureData: FeatureClickPayload | null = null;
 
   @state()
+  featureLinks: FeatureLink[] = [];
+
+  @state()
   isDarkMode = false;
 
   connectedCallback(): void {
@@ -109,6 +126,15 @@ export class RegulationPlayground extends LitElement {
   #onFeatureClick = (event: Event) => {
     const payload = (event as CustomEvent<FeatureClickPayload>).detail;
     this.clickedFeatureData = payload;
+  }
+
+  #onFeatureHover = (event: CustomEvent<FeatureHoverPayload | null>) => {
+    const feature = event.detail;
+    this.featureLinks = feature ? DEMO_LINKS.filter(link =>
+      feature.featureType === 'gene'
+        ? link.geneId === feature.data.unversionedStableId || link.geneId === feature.data.stableId
+        : link.regulatoryFeatureId === feature.data.id
+    ) : [];
   }
 
   #onFeatureFocus(event: CustomEvent<FeatureClickPayload>) {
@@ -184,6 +210,7 @@ export class RegulationPlayground extends LitElement {
 
     return html`
       <h1>This should test region overview rendering using svg</h1>
+      <p>Hover SCNN1D, UBE2J2, or a nearby enhancer to see synthetic links for component testing.</p>
       <div class="grid">
         <div>
           ${this.start}-${this.end}
@@ -194,10 +221,12 @@ export class RegulationPlayground extends LitElement {
             @viewport-change-end=${this.#onViewportChange}
             @ens-reg-track-positions=${this.#onTrackPositionsChange}
             @ens-reg-feature-click=${this.#onFeatureClick}
+            @ens-reg-feature-hover=${this.#onFeatureHover}
             .start=${this.start}
             .end=${this.end}
             .regionName=${"1"}
             .focusRegulatoryFeatureIds=${this.focusRegulatoryFeatureIds}
+            .featureLinks=${this.featureLinks}
             .regionLength=${CHROMOSOME_LENGTH}
             .data=${data}
             .colors=${this.isDarkMode ? darkModeColors : null}
