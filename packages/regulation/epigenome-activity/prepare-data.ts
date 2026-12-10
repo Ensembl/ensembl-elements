@@ -37,10 +37,10 @@ type PreparedGappedPeak = {
 };
 
 type PreparedTrackBase = {
-  track_type: string;
+  trackType: string;
   offsetTop: number;
   label: string;
-  source_epigenome_ids: string[];
+  sourceEpigenomeIds: string[];
 };
 
 export type PreparedTrack = PreparedTrackBase & (
@@ -59,7 +59,7 @@ export const prepareActivityDataForDisplay = (
 ): TrackDataForDisplay[] => {
   const layout = getActivityLayout(params.trackMetadata, params.trackVisibility, params.minimumRowHeight);
   const preparedTracks = params.tracks.map((track) =>
-    prepareSingleTrackData({
+    prepareCombinedEpigenomeTrackData({
       metadata: params.trackMetadata,
       visibility: params.trackVisibility ?? {},
       layout,
@@ -72,7 +72,7 @@ export const prepareActivityDataForDisplay = (
   return preparedTracks;
 };
 
-const prepareSingleTrackData = (params: {
+const prepareCombinedEpigenomeTrackData = (params: {
   metadata: TrackMetadata;
   visibility: TrackVisibility;
   layout: ActivityLayout;
@@ -82,7 +82,7 @@ const prepareSingleTrackData = (params: {
 }): TrackDataForDisplay => {
   const orderedMetadata = Object.entries(params.metadata)
     .sort(([, a], [, b]) => a.track_index - b.track_index);
-  const tracks: PreparedTrack[] = [];
+  const assayTracks: PreparedTrack[] = [];
 
   for (const [trackType, metadata] of orderedMetadata) {
     const track = params.track.tracks.find(item => item.track_type === trackType);
@@ -91,15 +91,15 @@ const prepareSingleTrackData = (params: {
     const visible = params.visibility[trackType];
 
     const base = {
-      track_type: trackType,
+      trackType,
       offsetTop,
       label: metadata.label,
-      source_epigenome_ids: track.data.source_epigenome_ids
+      sourceEpigenomeIds: track.data.source_epigenome_ids
     };
     const input = { track, location: params.location, scale: params.scale };
     switch (metadata.render_style) {
       case 'signal_with_peak_outlines':
-        tracks.push({
+        assayTracks.push({
           ...base,
           render_style: metadata.render_style,
           signals: visible?.signal === false ? [] : prepareSignals(input),
@@ -107,7 +107,7 @@ const prepareSingleTrackData = (params: {
         });
         break;
       case 'solid_peaks':
-        tracks.push({
+        assayTracks.push({
           ...base,
           render_style: metadata.render_style,
           color: metadata.legend_items.find(item => item.data_type === 'narrow_peaks')?.fill_color ?? 'currentColor',
@@ -115,7 +115,7 @@ const prepareSingleTrackData = (params: {
         });
         break;
       case 'gapped_peaks':
-        tracks.push({
+        assayTracks.push({
           ...base,
           render_style: metadata.render_style,
           color: metadata.legend_items.find(item => item.data_type === 'gapped_peaks')?.fill_color ?? 'currentColor',
@@ -125,7 +125,7 @@ const prepareSingleTrackData = (params: {
     }
   }
 
-  return { epigenome_ids: params.track.epigenome_ids, tracks };
+  return { epigenome_ids: params.track.epigenome_ids, tracks: assayTracks };
 };
 
 const prepareSignals = ({

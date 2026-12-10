@@ -1,6 +1,10 @@
 export type TrackDataType = 'signal' | 'narrow_peaks' | 'gapped_peaks';
 
-/** Missing entries are visible. Replace this object to trigger a component update. */
+/**
+ * The TrackVisibility data type refers to the visibility of individual assay tracks
+ * (such as open chromatin, ctcf, or various histones)
+ * within a larger combined epigenome track
+ */
 export type TrackVisibility = Record<string, Partial<Record<TrackDataType, boolean>>>;
 
 export type TrackLegendItem = {
@@ -16,7 +20,7 @@ export type ActivityTrackMetadata = {
   default_view_mode: 'expanded' | 'squished';
   render_style: 'signal_with_peak_outlines' | 'solid_peaks' | 'gapped_peaks';
   track_index: number;
-  legend_items: TrackLegendItem[];
+  legend_items: TrackLegendItem[]; /* example where one track will have multiple legend items: open chromatin has peaks and signals */
 };
 
 export type TrackMetadata = Record<string, ActivityTrackMetadata>;
@@ -31,7 +35,16 @@ export type ActivityTrack = {
   };
 };
 
-/** One requested epigenome group, including groups without available tracks. */
+
+/**
+ * Data for a single group of epigenomes (what we often call a "combined epigenome").
+ * It is displayed in a single visual track labelled with this "combined epigenome"'s label
+ * The `epigenome_ids` field contains ids of the base epigenomes that were combined.
+ * These base epigenomes were used by the backend api to collect the data.
+ * The `tracks` field contains the data for assay tracks drawn within a larger combined epigenome track.
+ * A combined epigenome track would normally consist of several such primitive assay tracks
+ * drawn under one another (e.g. open chromatin track, or various histone tracks).
+ */
 export type TrackData = {
   epigenome_ids: string[];
   tracks: ActivityTrack[];

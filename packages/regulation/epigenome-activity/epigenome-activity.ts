@@ -10,7 +10,7 @@ import { toZeroBased } from '../helpers/toZeroBased';
 import { renderTrack } from './render-track';
 import { getActivityLayout } from './layout';
 
-import { type Colors } from './constants';
+import type { Colors } from './constants';
 
 import type {
   TrackData,
