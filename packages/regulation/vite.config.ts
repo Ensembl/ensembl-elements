@@ -10,6 +10,7 @@ export default defineConfig({
         'vite.config.ts',
         'scripts/*',
         'playgrounds',
+        '**/*.test.*',
         'region-annotation/popupInjector.ts'
       ]
     })

@@ -42,13 +42,13 @@ export class EpigenomeActivity extends LitElement {
   trackMetadata: TrackMetadata | null = null;
 
   @property({ attribute: false })
-  trackVisibility: TrackVisibility = {};
+  dataTrackVisibility: TrackVisibility = {};
 
   @property({ type: Number })
   minimumRowHeight = 32;
 
   get layout() {
-    return getActivityLayout(this.trackMetadata ?? {}, this.trackVisibility, this.minimumRowHeight);
+    return getActivityLayout(this.trackMetadata ?? {}, this.dataTrackVisibility, this.minimumRowHeight);
   }
 
   @property({ type: Array })
@@ -87,7 +87,7 @@ export class EpigenomeActivity extends LitElement {
       shouldUpdateScale ||
       changedProperties.has('tracks') ||
       changedProperties.has('trackMetadata') ||
-      changedProperties.has('trackVisibility') ||
+      changedProperties.has('dataTrackVisibility') ||
       changedProperties.has('minimumRowHeight')
     ) {
       this.#updatePreparedTracksData();
@@ -130,7 +130,7 @@ export class EpigenomeActivity extends LitElement {
       scale: bedScale,
       trackMetadata: this.trackMetadata,
       tracks: this.tracks,
-      trackVisibility: this.trackVisibility,
+      dataTrackVisibility: this.dataTrackVisibility,
       minimumRowHeight: this.minimumRowHeight
     });
   }

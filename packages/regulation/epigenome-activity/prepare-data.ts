@@ -9,7 +9,7 @@ import type { ActivityTrack, ActivityTrackMetadata, TrackData, TrackMetadata } f
 
 type InputParams = {
   tracks: TrackData[];
-  trackVisibility?: TrackVisibility;
+  dataTrackVisibility?: TrackVisibility;
   minimumRowHeight?: number;
   trackMetadata: TrackMetadata;
   location: {
@@ -57,11 +57,11 @@ export type TrackDataForDisplay = {
 export const prepareActivityDataForDisplay = (
   params: InputParams
 ): TrackDataForDisplay[] => {
-  const layout = getActivityLayout(params.trackMetadata, params.trackVisibility, params.minimumRowHeight);
+  const layout = getActivityLayout(params.trackMetadata, params.dataTrackVisibility, params.minimumRowHeight);
   const preparedTracks = params.tracks.map((track) =>
     prepareCombinedEpigenomeTrackData({
       metadata: params.trackMetadata,
-      visibility: params.trackVisibility ?? {},
+      visibility: params.dataTrackVisibility ?? {},
       layout,
       track,
       location: params.location,

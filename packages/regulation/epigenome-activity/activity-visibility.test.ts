@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { scaleLinear } from 'd3';
-import { getActivityLayout } from '../packages/regulation/epigenome-activity/layout';
-import { prepareActivityDataForDisplay } from '../packages/regulation/epigenome-activity/prepare-data';
-import { renderTrack } from '../packages/regulation/epigenome-activity/render-track';
-import type { TrackMetadata, TrackData, TrackVisibility } from '../packages/regulation/epigenome-activity/types';
+import { getActivityLayout } from './layout';
+import { prepareActivityDataForDisplay } from './prepare-data';
+import { renderTrack } from './render-track';
+import type { TrackMetadata, TrackData, TrackVisibility } from './types';
 
 const metadata: TrackMetadata = {
   open: { label: 'Open', default_view_mode: 'expanded', render_style: 'signal_with_peak_outlines', track_index: 0, legend_items: [] }
@@ -18,7 +18,7 @@ const groups: TrackData[] = [
   { epigenome_ids: ['empty'], tracks: [] }
 ];
 const prepare = (visibility: TrackVisibility = {}) => prepareActivityDataForDisplay({
-  tracks: groups, trackMetadata: metadata, trackVisibility: visibility,
+  tracks: groups, trackMetadata: metadata, dataTrackVisibility: visibility,
   location: {start: 1, end: 100}, scale: scaleLinear().domain([0, 100]).range([0, 100])
 });
 

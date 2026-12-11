@@ -96,7 +96,7 @@ This will register the `ens-reg-epigenome-activity` element with the browser's c
 - `tracks` - an array of `TrackData` objects (see exported types)
 - `trackMetadata` - a `TrackMetadata` object (see exported types)
 - `selectedLocations` - an array of `SelectedLocation` objects, which have a `start` and an `end` field; intended to mark the locations of selected features
-- `trackVisibility` - visibility by track type and data type (`signal`, `narrow_peaks`, `gapped_peaks`). Missing entries are visible; replace the object when changing visibility.
+- `dataTrackVisibility` - an optional object, in which the keys are strings identifying the data (same as keys in `trackMetadata`), and the value is an object where the key is track type (`signal`, `narrow_peaks`, `gapped_peaks`), and the value is a boolean flag that indicates the visibility. By default, all data is visible.
 - `minimumRowHeight` - minimum epigenome row height in pixels (default 32). Disabled assays do not reserve slots; all rows share the same calculated height, including empty groups.
 - `colors` - a configuration object that is a map of configurable colours. To see which colours of the epigenomes activity panel are configurable, inspect the `Colors` type exported from the package.
 
