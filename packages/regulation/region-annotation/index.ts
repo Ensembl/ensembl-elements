@@ -12,3 +12,8 @@ export type {
 export type {
   Colors
 } from './constants';
+export type {
+  FeatureClickPayload,
+  GeneClickPayload,
+  RegulatoryFeatureClickPayload
+} from '../types/featureClickEvent';
