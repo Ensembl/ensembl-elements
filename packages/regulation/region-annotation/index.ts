@@ -17,3 +17,6 @@ export type {
   GeneClickPayload,
   RegulatoryFeatureClickPayload
 } from '../types/featureClickEvent';
+export type {
+  ViewportChangeEventPayload
+} from '../types/viewportChangeEvent';

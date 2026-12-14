@@ -2,6 +2,7 @@ import { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { ScaleLinear } from 'd3';
 
 import type { RegionOverview } from './index';
+import type { ViewportChangeEventPayload } from '../types/viewportChangeEvent';
 
 const DRAG_THRESHOLD = 5; // pixels that the pointer has to move before event capturing is set
 
@@ -121,7 +122,7 @@ class ViewportController implements ReactiveController {
       return;      
     }
 
-    const viewportChangeEvent = new CustomEvent('viewport-change', {
+    const viewportChangeEvent = new CustomEvent<ViewportChangeEventPayload>('viewport-change', {
       detail: {
         start: newGenomicStart,
         end: newGenomicEnd
@@ -142,10 +143,10 @@ class ViewportController implements ReactiveController {
 
     // Fire a confirmation event
     if (this.#newStart !== this.#start || this.#newEnd !== this.#end) {
-      const viewportChangeEvent = new CustomEvent('viewport-change-end', {
+      const viewportChangeEvent = new CustomEvent<ViewportChangeEventPayload>('viewport-change-end', {
         detail: {
-          start: this.#newStart,
-          end: this.#newEnd
+          start: this.#newStart as number,
+          end: this.#newEnd as number
         }
       });
       this.host.dispatchEvent(viewportChangeEvent);
