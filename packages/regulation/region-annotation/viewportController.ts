@@ -96,7 +96,7 @@ class ViewportController implements ReactiveController {
 
     const deltaX = x - pointerDownX;
 
-    if (deltaX > DRAG_THRESHOLD && !this.#isEventCaptureSet) {
+    if (Math.abs(deltaX) > DRAG_THRESHOLD && !this.#isEventCaptureSet) {
       // Set the element (the svg itself) to be the capture target for the events
       // after the pointer has moved over a slight distance,
       // because capturing pointer events immediately would prevent
@@ -119,10 +119,11 @@ class ViewportController implements ReactiveController {
     const { start, end } = this.#initialRange;
     const regionLength = this.#regionLength as number;
 
-    const genomicDistance = (Math.round(scale!.invert(Math.abs(deltaX))) - start) * directionCoefficient;
+    const requestedOffset = (start - Math.round(scale!.invert(Math.abs(deltaX)))) * directionCoefficient;
+    const panOffset = Math.min(Math.max(requestedOffset, 1 - start), regionLength - end);
     this.#latestRange = {
-      start: Math.max(start - genomicDistance, 1),
-      end: Math.min(end - genomicDistance, regionLength)
+      start: start + panOffset,
+      end: end + panOffset
     };
     this.#hasViewportChanged ||= !isSameRange(this.#initialRange, this.#latestRange);
   }

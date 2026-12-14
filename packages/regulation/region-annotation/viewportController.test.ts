@@ -121,14 +121,51 @@ test('discards an unpublished excursion when the drag ends at the origin', (t) =
   assert.deepEqual(events, [['viewport-change-end', 100, 199]]);
 });
 
-test('previews a change to one endpoint at a chromosome boundary', (t) => {
+test('ends a leftward drag after the pointer leaves the drag target', (t) => {
+  const { pointer, frame, events } = setup(t);
+  pointer('pointerdown', 50);
+  pointer('pointermove', 40);
+  frame();
+  pointer('pointerleave', 30);
+  pointer('pointerup', 30);
+  assert.deepEqual(events, [
+    ['viewport-change', 110, 209],
+    ['viewport-change', 120, 219],
+    ['viewport-change-end', 120, 219]
+  ]);
+});
+
+test('preserves the viewport span when panning past the lower boundary', (t) => {
+  const { pointer, frame, events } = setup(t, 16, 115);
+  pointer('pointerdown', 50);
+  pointer('pointermove', 80);
+  frame();
+  pointer('pointerup', 90);
+  assert.deepEqual(events, [
+    ['viewport-change', 1, 100],
+    ['viewport-change-end', 1, 100]
+  ]);
+});
+
+test('preserves the viewport span when panning past the upper boundary', (t) => {
+  const { pointer, frame, events } = setup(t, 886, 985);
+  pointer('pointerdown', 50);
+  pointer('pointermove', 20);
+  frame();
+  pointer('pointerup', 10);
+  assert.deepEqual(events, [
+    ['viewport-change', 901, 1000],
+    ['viewport-change-end', 901, 1000]
+  ]);
+});
+
+test('emits no viewport events when panning past a boundary already reached', (t) => {
   const { pointer, frame, events } = setup(t, 1, 100);
   pointer('pointerdown', 50);
   pointer('pointermove', 60);
   frame();
-  assert.deepEqual(events, [['viewport-change', 1, 90]]);
   pointer('pointerup', 60);
-  assert.deepEqual(events.at(-1), ['viewport-change-end', 1, 90]);
+  assert.deepEqual(events, []);
 });
 
 test('emits no viewport events for a click or a move that leaves the range unchanged', (t) => {
