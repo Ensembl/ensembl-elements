@@ -1,10 +1,13 @@
-import { ReactiveController, ReactiveControllerHost } from 'lit';
+import type { ReactiveController } from 'lit';
 import type { ScaleLinear } from 'd3';
 
 import type { RegionOverview } from './index';
 import type { ViewportChangeEventPayload } from '../types/viewportChangeEvent';
 
 const DRAG_THRESHOLD = 5; // pixels that the pointer has to move before event capturing is set
+
+const isSameRange = (first: ViewportChangeEventPayload, second: ViewportChangeEventPayload) =>
+  first.start === second.start && first.end === second.end;
 
 class ViewportController implements ReactiveController {
 
@@ -15,13 +18,14 @@ class ViewportController implements ReactiveController {
 
   pointerDownX: number | null = null;
 
-  #start: number | null = null;
-  #end: number | null = null;
   #regionLength: number| null = null;
   #scale: ScaleLinear<number, number> | null = null;
   #isEventCaptureSet = false;
-  #newStart: number | null = null;
-  #newEnd: number | null = null;
+  #initialRange!: ViewportChangeEventPayload;
+  #latestRange!: ViewportChangeEventPayload;
+  #publishedRange!: ViewportChangeEventPayload;
+  #hasViewportChanged = false;
+  #previewFrame: number | undefined;
 
   constructor(host: RegionOverview) {
     this.host = host;
@@ -34,6 +38,7 @@ class ViewportController implements ReactiveController {
 
   hostDisconnected() {
     this.#removeListeners();
+    this.#cancelPreview();
   }
 
   #addListeners = () => {
@@ -47,11 +52,11 @@ class ViewportController implements ReactiveController {
   #syncFromHost = () => {
     const host = this.host;
     this.#scale = host.ensemblScale;
-    this.#start = host.start;
-    this.#end = host.end;
     this.#regionLength = host.regionLength;
-    this.#newStart = this.#start;
-    this.#newEnd = this.#end;
+    this.#initialRange = { start: host.start, end: host.end };
+    this.#latestRange = this.#initialRange;
+    this.#publishedRange = this.#initialRange;
+    this.#hasViewportChanged = false;
   }
 
   #isSelectionTrigger = (event: MouseEvent) => {
@@ -101,55 +106,56 @@ class ViewportController implements ReactiveController {
       this.#isEventCaptureSet = true;
     }
 
-    const directionCoefficient = deltaX >= 0 ? 1 : -1;
+    this.#updateRange(deltaX);
+    this.#previewFrame ??= window.requestAnimationFrame(() => {
+      this.#previewFrame = undefined;
+      this.#publishPreview(this.#latestRange);
+    });
+  }
 
+  #updateRange = (deltaX: number) => {
+    const directionCoefficient = deltaX >= 0 ? 1 : -1;
     const scale = this.#scale;
-    const genomicStart = this.#start as number;
-    const genomicEnd = this.#end as number;
+    const { start, end } = this.#initialRange;
     const regionLength = this.#regionLength as number;
 
-    let genomicDistance = Math.round(scale!.invert(Math.abs(deltaX))) - genomicStart;
+    const genomicDistance = (Math.round(scale!.invert(Math.abs(deltaX))) - start) * directionCoefficient;
+    this.#latestRange = {
+      start: Math.max(start - genomicDistance, 1),
+      end: Math.min(end - genomicDistance, regionLength)
+    };
+    this.#hasViewportChanged ||= !isSameRange(this.#initialRange, this.#latestRange);
+  }
 
-    genomicDistance = genomicDistance * directionCoefficient;
-    
-    const newGenomicStart = Math.max(genomicStart - genomicDistance, 1);
-    const newGenomicEnd = Math.min(genomicEnd - genomicDistance, regionLength);
-
-    this.#newStart = newGenomicStart;
-    this.#newEnd = newGenomicEnd;
-
-    if (newGenomicStart === genomicStart || newGenomicEnd === genomicEnd) {
-      return;      
+  #publishPreview = (range: ViewportChangeEventPayload) => {
+    if (isSameRange(range, this.#publishedRange)) {
+      return;
     }
+    this.#publishedRange = range;
+    this.host.dispatchEvent(new CustomEvent<ViewportChangeEventPayload>('viewport-change', {
+      detail: { ...range }
+    }));
+  }
 
-    const viewportChangeEvent = new CustomEvent<ViewportChangeEventPayload>('viewport-change', {
-      detail: {
-        start: newGenomicStart,
-        end: newGenomicEnd
-      }
-    });
-
-    // NOTE: there doesn't seem to be any evidence that this improves performance in any way
-    debouncedDispatchEvent({
-      element: this.host,
-      event: viewportChangeEvent
-    });
-
-    // this.host.dispatchEvent(viewportChangeEvent);
+  #cancelPreview = () => {
+    if (this.#previewFrame !== undefined) {
+      window.cancelAnimationFrame(this.#previewFrame);
+      this.#previewFrame = undefined;
+    }
   }
 
   #onPointerUp = (event: PointerEvent) => {
+    if (this.isDragging) {
+      this.#updateRange(event.clientX - (this.pointerDownX as number));
+    }
     this.#cleanup(event);
 
-    // Fire a confirmation event
-    if (this.#newStart !== this.#start || this.#newEnd !== this.#end) {
-      const viewportChangeEvent = new CustomEvent<ViewportChangeEventPayload>('viewport-change-end', {
-        detail: {
-          start: this.#newStart as number,
-          end: this.#newEnd as number
-        }
-      });
-      this.host.dispatchEvent(viewportChangeEvent);
+    if (this.#hasViewportChanged) {
+      const finalRange = this.#latestRange;
+      this.#publishPreview(finalRange);
+      this.host.dispatchEvent(new CustomEvent<ViewportChangeEventPayload>('viewport-change-end', {
+        detail: { ...finalRange }
+      }));
     }
   }
 
@@ -160,6 +166,7 @@ class ViewportController implements ReactiveController {
   };
 
   #cleanup = (event: PointerEvent) => {
+    this.#cancelPreview();
     this.isDragging = false;
     this.isPointerDown = false;
     this.pointerDownX = null;
@@ -170,37 +177,8 @@ class ViewportController implements ReactiveController {
     element.releasePointerCapture(event.pointerId); // technically, this shouldn't be necessary
     element.removeEventListener('pointermove', this.#onPointerMove);
     element.removeEventListener('pointerup', this.#onPointerUp);
+    element.removeEventListener('pointerleave', this.#onPointerLeave);
   }
-
-
 }
-
-
-const debounce = (fn: Function) => {
-  let raf: ReturnType<typeof requestAnimationFrame> | undefined;
-
-  return (...args: Array<unknown>) => {
-    if (raf) {
-      return;
-    }
-
-    raf = window.requestAnimationFrame(() => {
-      fn(...args);
-      raf = undefined;
-    });
-  };
-}
-
-const dispatchEvent = ({
-  event,
-  element
-}: {
-  event: CustomEvent;
-  element: HTMLElement;
-}) => {
-  element.dispatchEvent(event);
-};
-
-const debouncedDispatchEvent = debounce(dispatchEvent);
 
 export default ViewportController;
