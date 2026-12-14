@@ -64,7 +64,9 @@ import type {
   GeneInRegionOverview,
   RegulatoryFeature,
   RegulatoryFeatureMetadata,
-  Colors
+  Colors,
+  CalculatedTrackPositions,
+  FeatureClickPayload
 } from '@ensembl/ensembl-regulation/region-overview';
 ```
 
@@ -75,6 +77,8 @@ import type {
 - `RegulatoryFeature` is the shape of a regulatory feature in that data
 - `RegulatoryFeatureMetadata` is the shape of metadata about regulatory features
 - `Colors` is the shape of the object of configurable colours
+- `CalculatedTrackPositions` coordinates of the tracks included in a custom event that is dispatched every time track positions change (including first render)
+- `FeatureClickPayload` data included in a custom event when user clicks on a feature 
 
 
 ## Epigenome Activity
