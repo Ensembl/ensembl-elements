@@ -26,7 +26,7 @@ export type RegionOverviewData = {
   regulatory_feature_types: Record<string, RegulatoryFeatureMetadata>;
 };
 
-type CalculatedTrackPositions = {
+export type CalculatedTrackPositions = {
   genesForwardStrand: number[];
   genesReverseStrand: number[];
   genesStrandDivider: number;
