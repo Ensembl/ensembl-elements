@@ -469,7 +469,14 @@ const renderGeneLabel = ({
   trackIndex: number;
   colors: Colors;
 }) => {
-  const [ genomicViewportStart ] = scale.domain();
+  const [genomicViewportStart, genomicViewportEnd] = scale.domain();
+  const geneStart = toZeroBased(gene.data.start);
+  const geneEnd = gene.data.end;
+
+  if (geneEnd <= genomicViewportStart || geneStart >= genomicViewportEnd) {
+    return null;
+  }
+
   const geneStrand = gene.data.strand;
   const labelsForStrand = geneStrand === 'forward'
     ? geneLabelsStore.labels.forwardStrand
