@@ -37,7 +37,7 @@ export type FeatureTracks = ReturnType<typeof prepareFeatureTracks>;
 export const prepareFeatureTracks = (params: Params) => {
   const { data } = params;
 
-  const geneTracks = prepareGeneTracks({ data });
+  const geneTracks = prepareGeneTracks(params);
   const regulatoryFeatureTracks = prepareRegulatoryFeatureTracks({ data });
 
   return {
@@ -47,14 +47,15 @@ export const prepareFeatureTracks = (params: Params) => {
 };
 
 
-const prepareGeneTracks = (params: {
-  data: InputData;
-}) => {
-  const { data } = params;
+const prepareGeneTracks = ({ data, start, end }: Params) => {
   const forwardStrandTracks: GeneTrack[] = [];
   const reverseStrandTracks: GeneTrack[] = [];
 
   for (const gene of data.genes) {
+    if (gene.end < start || gene.start > end) {
+      continue;
+    }
+
     const geneTracks =
       gene.strand === 'forward' ? forwardStrandTracks : reverseStrandTracks;
 
